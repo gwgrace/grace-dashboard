@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grace — Life Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:#f8f4ee;--white:#ffffff;--gray-100:#eeebe6;--gray-200:#d8d4cd;
+    --gray-400:#a09a90;--gray-600:#6b6560;--gray-900:#2a2520;
+    --blue-50:#edf3f7;--blue-100:#d4e4ef;--blue-200:#a8c8df;--blue-400:#6a9ab8;--blue-600:#4a7a9b;
+    --amber:#c8a870;--amber-light:#faf3e0;--sage:#7aaa7a;--rose:#c4857a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Jost',sans-serif;background:var(--cream);color:var(--gray-900);font-weight:300;font-size:14px;line-height:1.6;min-height:100vh}
+
+  /* LAYOUT */
+  .shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+
+  /* SIDEBAR */
+  .sidebar{background:var(--gray-900);padding:2rem 0;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+  .sidebar-logo{padding:0 1.5rem 2rem;border-bottom:.5px solid rgba(255,255,255,0.08)}
+  .sidebar-name{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:var(--white);line-height:1}
+  .sidebar-name em{font-style:italic;color:var(--blue-200)}
+  .sidebar-sub{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-top:4px}
+  .sidebar-nav{padding:1.5rem 0;flex:1}
+  .nav-section{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.25);padding:0 1.5rem;margin-bottom:.5rem;margin-top:1.2rem}
+  .nav-section:first-child{margin-top:0}
+  .nav-item{display:block;padding:.6rem 1.5rem;font-size:11px;font-weight:400;letter-spacing:.04em;color:rgba(255,255,255,0.5);text-decoration:none;cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .15s;border-left:2px solid transparent}
+  .nav-item:hover{color:var(--white);background:rgba(255,255,255,0.05)}
+  .nav-item.active{color:var(--white);border-left-color:var(--blue-400);background:rgba(255,255,255,0.05)}
+  .sidebar-footer{padding:1.5rem;border-top:.5px solid rgba(255,255,255,0.08)}
+  .sidebar-goal{font-family:'Cormorant Garamond',serif;font-size:12px;font-style:italic;color:var(--blue-200);line-height:1.4}
+
+  /* MAIN */
+  .main{padding:2.5rem 2.5rem 5rem;overflow-y:auto}
+  .page-header{margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:.5px solid var(--gray-200)}
+  .page-date{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray-400);margin-bottom:4px}
+  .page-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;line-height:1}
+  .page-title em{font-style:italic;color:var(--blue-400)}
+
+  /* PANELS */
+  .panel{display:none}
+  .panel.active{display:block}
+
+  /* CARDS */
+  .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .card{background:var(--white);border:.5px solid var(--gray-100);padding:1.2rem 1.4rem}
+  .card.cream{background:#fdf9f4}
+  .card.blue{background:var(--blue-50);border-color:var(--blue-100)}
+  .card.warm{background:#fdf6f0;border-color:#ead8cc}
+  .card.full{grid-column:span 2}
+  .card-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray-400);margin-bottom:.9rem;display:flex;justify-content:space-between;align-items:center}
+  .ext-link{font-size:9px;color:var(--blue-400);text-decoration:none;letter-spacing:.08em;text-transform:uppercase}
+  .ext-link:hover{color:var(--blue-600)}
+
+  /* CHECKLIST */
+  .check-item{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-top:.5px solid var(--gray-100);cursor:pointer;user-select:none}
+  .check-item:first-of-type{border-top:none;padding-top:0}
+  .check-item input[type=checkbox]{width:13px;height:13px;margin-top:2px;flex-shrink:0;accent-color:var(--blue-600);cursor:pointer}
+  .check-label{font-size:12.5px;color:var(--gray-900);flex:1;transition:all .2s;line-height:1.4}
+  .check-label.done{text-decoration:line-through;color:var(--gray-400)}
+  .check-tag{font-size:9px;color:var(--gray-400);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;margin-top:2px}
+  .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px}
+  .dot-red{background:var(--rose)}
+  .dot-amber{background:var(--amber)}
+  .dot-sage{background:var(--sage)}
+
+  /* ROWS */
+  .row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:.5px solid var(--gray-100);gap:8px}
+  .row:first-of-type{border-top:none;padding-top:0}
+  .row-left{flex:1;min-width:0}
+  .row-title{font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-sub{font-size:11px;color:var(--gray-400);font-family:'Cormorant Garamond',serif;font-style:italic;margin-top:1px}
+  .pill{font-size:9px;padding:2px 9px;white-space:nowrap;letter-spacing:.08em;text-transform:uppercase;font-weight:400}
+  .p-blue{background:var(--blue-50);color:var(--blue-600);border:.5px solid var(--blue-100)}
+  .p-cream{background:#f5ece0;color:#8c6a40;border:.5px solid #e0cdb0}
+  .p-sage{background:#edf2ed;color:#4a6e4a;border:.5px solid #c0d0c0}
+  .p-mute{background:#f5f3f0;color:var(--gray-400);border:.5px solid var(--gray-100)}
+  .p-amber{background:var(--amber-light);color:#8c6820;border:.5px solid #e8d498}
+  .p-rose{background:#fdf0ee;color:#8c4a40;border:.5px solid #e8c0b8}
+
+  /* TABLE */
+  .data-table{width:100%;border-collapse:collapse;font-size:12px}
+  .data-table th{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray-400);text-align:left;padding:0 0 8px;border-bottom:.5px solid var(--gray-200);font-weight:400}
+  .data-table td{padding:8px 0;border-bottom:.5px solid var(--gray-100);color:var(--gray-900);font-weight:300;vertical-align:top}
+  .data-table td:last-child{text-align:right}
+  .data-table tr:last-child td{border-bottom:none}
+
+  /* SCHEDULE */
+  .sched-item{display:grid;grid-template-columns:80px 1fr;gap:12px;padding:10px 0;border-top:.5px solid var(--gray-100);align-items:start}
+  .sched-item:first-of-type{border-top:none;padding-top:0}
+  .sched-time{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;color:var(--blue-400);line-height:1.2}
+  .sched-event{font-size:13px;color:var(--gray-900);font-weight:400}
+  .sched-note{font-size:11px;color:var(--gray-400);font-family:'Cormorant Garamond',serif;font-style:italic;margin-top:1px}
+  .sched-urgent{color:var(--rose);font-weight:500}
+
+  /* VOCAB */
+  .vocab-item{padding:10px 0;border-top:.5px solid var(--gray-100)}
+  .vocab-item:first-of-type{border-top:none;padding-top:0}
+  .vocab-word{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:400;color:var(--gray-900)}
+  .vocab-pos{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-400);margin-bottom:3px}
+  .vocab-def{font-size:12.5px;color:var(--gray-600);line-height:1.5}
+  .vocab-ex{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12px;color:var(--gray-400);margin-top:4px;border-left:2px solid var(--blue-100);padding-left:8px;line-height:1.5}
+
+  /* ADD FORM */
+  .add-row{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:.5px solid var(--gray-100)}
+  .add-row input,.add-row select{font-family:'Jost',sans-serif;font-size:11px;font-weight:300;padding:5px 8px;border:.5px solid var(--gray-200);background:var(--cream);color:var(--gray-900);outline:none}
+  .add-row input{flex:1}.add-row input::placeholder{color:var(--gray-400)}
+  .add-row button{font-family:'Jost',sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border:.5px solid var(--blue-200);background:var(--blue-50);color:var(--blue-600);cursor:pointer;transition:background .2s}
+  .add-row button:hover{background:var(--blue-100)}
+
+  /* SECTION TITLE */
+  .section-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;color:var(--gray-900);margin:1.8rem 0 1rem;padding-bottom:.5rem;border-bottom:.5px solid var(--gray-100)}
+
+  /* STAT GRID */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .stat-card{background:var(--white);border:.5px solid var(--gray-100);padding:1rem 1.2rem}
+  .stat-num{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;line-height:1;color:var(--gray-900)}
+  .stat-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--gray-400);margin-top:3px}
+  .stat-note{font-size:10px;color:var(--gray-400);font-family:'Cormorant Garamond',serif;font-style:italic;margin-top:2px}
+
+  /* CAPTION COPY */
+  .caption-text{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--gray-600);line-height:1.5;margin:4px 0 6px}
+  .copy-btn{font-family:'Jost',sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:2px 9px;border:.5px solid var(--blue-200);background:var(--blue-50);color:var(--blue-600);cursor:pointer;transition:background .2s}
+  .copy-btn:hover{background:var(--blue-100)}
+  .caption-row{padding:9px 0;border-top:.5px solid var(--gray-100)}
+  .caption-row:first-of-type{border-top:none;padding-top:0}
+  .caption-video{font-size:11px;font-weight:500;color:var(--gray-900);margin-bottom:2px}
+  .caption-date{font-size:10px;letter-spacing:.08em;color:var(--blue-400);text-transform:uppercase}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--gray-900);color:var(--cream);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:10px 20px;opacity:0;transition:all .3s;pointer-events:none;z-index:999}
+
+  /* INTERVIEW HIGHLIGHT */
+  .interview-banner{background:var(--blue-50);border:.5px solid var(--blue-200);padding:1rem 1.4rem;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .interview-banner-text{font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;color:var(--blue-600)}
+  .interview-banner-date{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--blue-200);line-height:1}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-name">Grace <em>Walsh</em></div>
+      <div class="sidebar-sub">Life Planner · 2026</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Daily</div>
+      <button class="nav-item active" onclick="show('today')">Today</button>
+      <button class="nav-item" onclick="show('content')">Content Schedule</button>
+
+      <div class="nav-section">Career</div>
+      <button class="nav-item" onclick="show('jobs')">Job Applications</button>
+      <button class="nav-item" onclick="show('interview')">Fox Interview Prep</button>
+      <button class="nav-item" onclick="show('contacts')">Key Contacts</button>
+
+      <div class="nav-section">Creative</div>
+      <button class="nav-item" onclick="show('tiktok')">@miseandmode</button>
+      <button class="nav-item" onclick="show('captions')">Caption Bank</button>
+
+      <div class="nav-section">Meetings</div>
+      <button class="nav-item" onclick="show('sophia')">Sophia Call — Mon</button>
+      <div class="nav-section">Learning</div>
+      <button class="nav-item" onclick="show('vocab')">Words & Phrases</button>
+      <button class="nav-item" onclick="show('watchlist')">Watch List</button>
+
+      <div class="nav-section">Links</div>
+      <a class="nav-item" href="https://mail.google.com" target="_blank">Gmail ↗</a>
+      <a class="nav-item" href="https://calendar.google.com" target="_blank">Calendar ↗</a>
+      <a class="nav-item" href="https://www.tiktok.com/tiktokstudio" target="_blank">TikTok Studio ↗</a>
+      <a class="nav-item" href="https://fox.wd1.myworkdayjobs.com/en-US/Domestic" target="_blank">Fox Portal ↗</a>
+      <a class="nav-item" href="https://www.notion.so/b0198863faf98285bae881e74540e5b5" target="_blank">Notion ↗</a>
+      <a class="nav-item" href="https://www.linkedin.com/in/grace-w-2340771b0/" target="_blank">LinkedIn ↗</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-goal">NYC — full time<br>by August 2026 🗽</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- TODAY -->
+    <div id="panel-today" class="panel active">
+      <div class="page-header">
+        <div class="page-date">Monday · May 11, 2026</div>
+        <h1 class="page-title">Good morning, <em>Grace.</em></h1>
+      </div>
+
+      <div class="interview-banner">
+        <div>
+          <div class="interview-banner-text">Barbara Cattaneo call — Fox Talent Acquisition</div>
+          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-400);margin-top:3px">PA, Mornings with Maria · 7:30 AM PT</div>
+        </div>
+        <div class="interview-banner-date">May 13</div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-label">Today's Schedule</div>
+          <div class="sched-item">
+            <div class="sched-time">9:00 AM</div>
+            <div><div class="sched-event">Sourdough day 3 posts automatically ✓</div><div class="sched-note">already scheduled in TikTok</div></div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-time">Today</div>
+            <div><div class="sched-event">Sophia call — confirm time</div><div class="sched-note">prep questions tonight if not done</div></div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-time">Today</div>
+            <div><div class="sched-event">Fox interview prep — research PA role + read news (1 hr)</div></div>
+          </div>
+          <div class="sched-item">
+            <div class="sched-time">Tonight</div>
+            <div><div class="sched-event sched-urgent">⚠ Light review before Fox call Wed</div><div class="sched-note">call is May 13 at 7:30am PT</div></div>
+          </div>
+        </div>
+
+        <div class="card cream">
+          <div class="card-label">Today's To-Do</div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Post sourdough day 2 (noon — edit first)</span><span class="check-tag">content</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Fox interview prep — practice questions out loud (1 hr)</span><span class="check-tag">jobs</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Email Randy Sutton — Fox correspondent, Dad's friend (Peter Walsh)</span><span class="check-tag">jobs</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Edit sourdough discard flatbread pt 1 — post tomorrow 11am</span><span class="check-tag">content</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Prep Sophia call questions tonight (call is Monday)</span><span class="check-tag">meeting</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label" style="color:var(--gray-400)">Ask Sophia re Daily Wire connections <em style="font-size:10px">(only if Fox doesn't work out)</em></span><span class="check-tag">hold</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Tell Sophia + Alexa: in NYC twice in May, offer to stop by Fox</span><span class="check-tag">jobs</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Babysitting 9:15–10:30 AM</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Book Barbara Cattaneo call — May 13 7:30am PT</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Post salted maple latte</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Apply — PA, Mornings with Maria</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Apply — Daily Wire general</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Email Lauren Ridinger</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Text Sophia + graduation</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Text Liz Godek</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Email Alexa Mancini</span><span class="check-tag">done</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT SCHEDULE -->
+    <div id="panel-content" class="panel">
+      <div class="page-header">
+        <div class="page-date">@miseandmode</div>
+        <h1 class="page-title">Content <em>Schedule</em></h1>
+      </div>
+      <div class="card full" style="grid-column:span 1">
+        <div class="card-label"><span>May 2026</span><a href="https://www.tiktok.com/tiktokstudio" target="_blank" class="ext-link">TikTok Studio ↗</a></div>
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Video</th><th>Post Time</th><th>Caption</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>May 11</td><td>Sourdough day 3</td><td>9:00 AM</td><td>something is happening in there. day 3.</td><td><span class="pill p-blue">today ✓ scheduled</span></td></tr>
+            <tr><td>May 12</td><td>Thursday farmers market haul</td><td>9:00 AM</td><td>thursday farmers market haul</td><td><span class="pill p-sage">scheduled</span></td></tr>
+            <tr><td>May 13</td><td>Sourdough day 4</td><td>9:00 AM</td><td>she's really alive now. day 4.</td><td><span class="pill p-sage">scheduled</span></td></tr>
+            <tr><td>May 14</td><td>Sourdough day 5</td><td>9:00 AM</td><td>day 5 and i'm nervous.</td><td><span class="pill p-sage">scheduled</span></td></tr>
+            <tr><td>May 15</td><td>Sourdough day 6</td><td>9:00 AM</td><td>day 6. discard, feed, repeat.</td><td><span class="pill p-sage">scheduled</span></td></tr>
+            <tr><td>May 16+</td><td>NYC content</td><td>—</td><td>film the moment you land</td><td><span class="pill p-mute">idea</span></td></tr>
+            <tr><td>TBD</td><td>First bake result</td><td>7:00 PM</td><td>we made it to bake day.</td><td><span class="pill p-mute">idea</span></td></tr>
+            <tr><td>TBD</td><td>NYC prep / pack</td><td>8:00 AM</td><td>packing for new york</td><td><span class="pill p-mute">idea</span></td></tr>
+            <tr style="opacity:.45"><td>May 10</td><td>Sourdough discard flatbread pt 1</td><td>11:00 AM</td><td>pt 1 sourdough discard flatbread 🫓 recipe from @Lauren</td><td><span class="pill p-sage">posted</span></td></tr>
+            <tr style="opacity:.45"><td>May 9</td><td>Carbonara</td><td>11:00 AM</td><td>making carbonara tonight if you need me</td><td><span class="pill p-sage">posted</span></td></tr>
+            <tr style="opacity:.45"><td>May 8</td><td>DITL</td><td>5:06 PM</td><td>day in the life of a recent grad with no plan and a sourdough starter</td><td><span class="pill p-sage">posted · 258v</span></td></tr>
+            <tr style="opacity:.45"><td>May 7</td><td>Sourdough day 2</td><td>8:09 PM</td><td>short one for today...</td><td><span class="pill p-sage">posted · 21v</span></td></tr>
+            <tr style="opacity:.45"><td>May 7</td><td>Salted maple latte</td><td>8:00 AM</td><td>salted maple latte > everything else going on rn</td><td><span class="pill p-sage">posted · 296v</span></td></tr>
+            <tr style="opacity:.45"><td>May 6</td><td>Sourdough day 1</td><td>7:30 PM</td><td>day 1 of my sourdough starter...</td><td><span class="pill p-sage">posted · 268v</span></td></tr>
+            <tr style="opacity:.45"><td>May 5</td><td>Broiler chicken thighs</td><td>6:33 PM</td><td>the only chicken method you need memorized...</td><td><span class="pill p-sage">posted · 795v</span></td></tr>
+          </tbody>
+        </table>
+        <div class="add-row">
+          <input type="text" id="newVideo" placeholder="New video idea...">
+          <select id="newVideoStatus">
+            <option>idea</option><option>film it</option><option>edit</option><option>filmed</option><option>posted</option>
+          </select>
+          <button onclick="addVideo()">+ add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOBS -->
+    <div id="panel-jobs" class="panel">
+      <div class="page-header">
+        <div class="page-date">Career</div>
+        <h1 class="page-title">Job <em>Applications</em></h1>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-label"><span>Active</span><a href="https://fox.wd1.myworkdayjobs.com/en-US/Domestic" target="_blank" class="ext-link">Fox Portal ↗</a></div>
+        <div class="row"><div class="row-left"><div class="row-title">PA, The Five — Fox News</div><div class="row-sub">R50032253 · Apr 16 · top choice</div></div><span class="pill p-cream">waiting</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">PA, Mornings with Maria — Fox News</div><div class="row-sub">R50032353 · May 6 · Barbara Cattaneo call May 13</div></div><span class="pill p-blue">call booked</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">General Application — Daily Wire</div><div class="row-sub">Nashville · May 6</div></div><span class="pill p-sage">received</span></div>
+        <div id="newJobRows"></div>
+        <div class="add-row">
+          <input type="text" id="newJobTitle" placeholder="Add a job...">
+          <select id="newJobStatus">
+            <option>apply</option><option>received</option><option>waiting</option><option>interview</option><option>rejected</option>
+          </select>
+          <button onclick="addJob()">+ add</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Fox — Closed Applications</div>
+        <table class="data-table">
+          <thead><tr><th>Role</th><th>Req #</th><th>Applied</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Writer, FOX & Friends</td><td>R50031374</td><td>Apr 9</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, Media Desk</td><td>R50031282</td><td>Apr 9</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Reporter, US News and Crime</td><td>R50029353</td><td>Nov 13</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, The Big Weekend Show</td><td>R50030449</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, Special Report w/ Bret Baier</td><td>R50030436</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, FOX Nation</td><td>R50030505</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, Mornings with Maria</td><td>R50030434</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Digital PA, Fox Business</td><td>R50030368</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA/Admin, Fox News @ Night</td><td>R50029394</td><td>Nov 12</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Freelance PA, Media Production</td><td>R50030307</td><td>Oct 21</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Digital PA, Politics</td><td>R50030328</td><td>Oct 21</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Administrative Assistant</td><td>R50030136</td><td>Oct 15</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>PA, The Five</td><td>R50030202</td><td>Oct 15</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Booker, Mornings with Maria</td><td>R50028398</td><td>Oct 15</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Freelance AP/Writer, Outnumbered</td><td>R50029972</td><td>Oct 8</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Podcast Audio & Video Creator</td><td>R50030213</td><td>Oct 8</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Segment Producer</td><td>R50029538</td><td>Oct 8</td><td><span class="pill p-mute">closed</span></td></tr>
+            <tr><td>Freelance PA, Media Desk</td><td>R50030017</td><td>Sep 17</td><td><span class="pill p-mute">closed</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INTERVIEW PREP -->
+    <div id="panel-interview" class="panel">
+      <div class="page-header">
+        <div class="page-date">Fox News Media</div>
+        <h1 class="page-title">Interview <em>Prep</em></h1>
+      </div>
+      <div class="interview-banner" style="margin-bottom:12px">
+        <div>
+          <div class="interview-banner-text">Barbara Cattaneo — Director, Talent Acquisition</div>
+          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-400);margin-top:3px">PA, Mornings with Maria · Wednesday May 13 · 7:30 AM PT · You are in NYC this day</div>
+        </div>
+        <div class="interview-banner-date">May 13</div>
+      </div>
+      <div class="card-grid">
+        <div class="card cream">
+          <div class="card-label">Daily Prep — check off as you go</div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Watch Mornings with Maria + note format, segments, pacing (1 hr)</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Study Fox Business Network + current market news (1 hr)</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Practice interview questions out loud — record yourself (1 hr)</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox" checked><span class="dot dot-sage"></span><span class="check-label done">Deep dive on Maria Bartiromo — her background, style, biggest gets (1 hr)</span><span class="check-tag">done</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Research PA role responsibilities + read morning news (1 hr)</span><span class="check-tag">May 11</span></div>
+          <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Final prep — reread resume + cover letter, confirm Zoom, early to bed (30 min)</span><span class="check-tag">May 12</span></div>
+        </div>
+        <div class="card blue">
+          <div class="card-label">Key things to know</div>
+          <div class="vocab-item">
+            <div class="vocab-word" style="font-size:14px">Mornings with Maria</div>
+            <div class="vocab-def">Fox Business Network, Mon–Fri 6–9am ET. Maria Bartiromo hosts. High-energy business and markets coverage with top-tier guests. PA role involves VO/SOT pulls, graphics coordination, guest booking, and segment producing.</div>
+          </div>
+          <div class="vocab-item">
+            <div class="vocab-word" style="font-size:14px">Why you're perfect for this</div>
+            <div class="vocab-def">D1 athlete — already lived the 4am alarm discipline. Strong writer. Lifelong Fox viewer. Available immediately. Reliable, takes criticism, shows up. UMich grad May 2026.</div>
+          </div>
+          <div class="vocab-item">
+            <div class="vocab-word" style="font-size:14px">Questions to ask Barbara</div>
+            <div class="vocab-def">What does a typical day look like for a PA on Mornings with Maria? What qualities do the best PAs on the team have? What does the onboarding process look like?</div>
+          </div>
+          <div class="vocab-item">
+            <div class="vocab-word" style="font-size:14px">In-person offer</div>
+            <div class="vocab-def">You'll be in NYC May 13–16. Mention it — offer to come to the office instead of a phone call.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div id="panel-contacts" class="panel">
+      <div class="page-header">
+        <div class="page-date">Career</div>
+        <h1 class="page-title">Key <em>Contacts</em></h1>
+      </div>
+      <div class="card">
+        <div class="card-label">Network</div>
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Connection</th><th>Last Contact</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Sophia Slacik</strong></td><td>Family friend / Fox</td><td>May 7</td><td>Texted — MwM recruiter reached out!</td></tr>
+            <tr><td><strong>Barbara Cattaneo</strong></td><td>Fox Talent Acquisition</td><td>May 7</td><td>Call booked May 13 7:30am PT</td></tr>
+            <tr><td>Lauren Ridinger</td><td>Fox intro via Sophia</td><td>May 6</td><td>Emailed — F&F closed, MwM + The Five open</td></tr>
+            <tr><td>Alexa Mancini</td><td>Fox via Sophia</td><td>May 6</td><td>Emailed — flagged to HR lead for entry level</td></tr>
+            <tr><td>Liz Godek</td><td>Boss — UMich Athletics</td><td>May 6</td><td>Texted — reach out re job/connections</td></tr>
+            <tr><td>Randy Sutton</td><td>Fox correspondent / Dad's friend</td><td>—</td><td>Email today</td></tr>
+            <tr><td>Nick Sheehan</td><td>UMich alum — Daily Wire</td><td>—</td><td>Message after Fox interview</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-label">Timeline</div>
+        <div class="row"><div class="row-left"><div class="row-title">San Francisco, CA</div></div><span class="pill p-blue">now</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">New York City</div><div class="row-sub">May 13–16 · Fox office visit possible!</div></div><span class="pill p-amber">May 13</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">Back in Ann Arbor</div><div class="row-sub">~May 27</div></div><span class="pill p-mute">coming</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">Ann Arbor lease ends</div></div><span class="pill p-mute">Jul 31</span></div>
+        <div class="row"><div class="row-left"><div class="row-title">NYC — full time</div><div class="row-sub">the goal</div></div><span class="pill p-sage">August</span></div>
+      </div>
+    </div>
+
+    <!-- TIKTOK -->
+    <div id="panel-tiktok" class="panel">
+      <div class="page-header">
+        <div class="page-date">@miseandmode</div>
+        <h1 class="page-title">the kitchen meets <em>the wardrobe</em></h1>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-num">9</div><div class="stat-label">Followers</div><div class="stat-note">up from 5 this week</div></div>
+        <div class="stat-card"><div class="stat-num">795</div><div class="stat-label">Best video</div><div class="stat-note">chicken thighs · May 5</div></div>
+        <div class="stat-card"><div class="stat-num">59</div><div class="stat-label">Total likes</div><div class="stat-note">across 6 posts</div></div>
+        <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">Posts live</div><div class="stat-note">carbonara just posted!</div></div>
+      </div>
+      <div class="card-grid">
+        <div class="card cream">
+          <div class="card-label">What's working</div>
+          <div class="vocab-item"><div class="vocab-word" style="font-size:13px">787 views on post 1 is genuinely good</div><div class="vocab-def">Most new accounts get 50–200. The niche is working.</div></div>
+          <div class="vocab-item"><div class="vocab-word" style="font-size:13px">Serialized content builds followers</div><div class="vocab-def">The sourdough series gives people a reason to follow and come back. Keep it daily.</div></div>
+          <div class="vocab-item"><div class="vocab-word" style="font-size:13px">Hook in the first 3 seconds</div><div class="vocab-def">Start with the most interesting moment. Don't ease in.</div></div>
+          <div class="vocab-item"><div class="vocab-word" style="font-size:13px">0–2 hashtags max</div><div class="vocab-def">No stacking. Lowercase feels authentic. Let the video do the work.</div></div>
+        </div>
+        <div class="card blue">
+          <div class="card-label">Best post times</div>
+          <div class="row"><div class="row-left"><div class="row-title">7–9 AM</div><div class="row-sub">morning scroll, coffee content</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">11 AM–1 PM</div><div class="row-sub">lunch browse, mid-day serialized</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">7–9 PM</div><div class="row-sub">food content peak, evening wind-down</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">Fri–Sun</div><div class="row-sub">highest overall engagement</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAPTIONS -->
+    <div id="panel-captions" class="panel">
+      <div class="page-header">
+        <div class="page-date">@miseandmode</div>
+        <h1 class="page-title">Caption <em>Bank</em></h1>
+      </div>
+      <div class="card">
+        <div class="card-label">Ready to copy</div>
+        <div class="caption-row">
+          <div class="caption-date">May 10 · Sourdough discard flatbread pt 1</div>
+          <div class="caption-text">pt 1 sourdough discard flatbread 🫓 recipe from @brightmomentco</div>
+          <button class="copy-btn" onclick="copyText('pt 1 sourdough discard flatbread 🫓 recipe from @brightmomentco')">copy</button>
+        </div>
+        <div class="caption-row">
+          <div class="caption-date">May 11 · Sourdough day 3</div>
+          <div class="caption-text">something is happening in there. day 3.</div>
+          <button class="copy-btn" onclick="copyText('something is happening in there. day 3.')">copy</button>
+        </div>
+        <div class="caption-row">
+          <div class="caption-date">May 9 · Sourdough day 3</div>
+          <div class="caption-text">something is happening in there. day 3.</div>
+          <button class="copy-btn" onclick="copyText('something is happening in there. day 3.')">copy</button>
+        </div>
+        <div class="caption-row">
+          <div class="caption-date">May 10 · Sourdough day 4</div>
+          <div class="caption-text">she's really alive now. day 4.</div>
+          <button class="copy-btn" onclick="copyText('she\'s really alive now. day 4.')">copy</button>
+        </div>
+        <div class="caption-row">
+          <div class="caption-date">May 13 · DITL</div>
+          <div class="caption-text">day in the life of a recent grad with no plan and a sourdough starter</div>
+          <button class="copy-btn" onclick="copyText('day in the life of a recent grad with no plan and a sourdough starter')">copy</button>
+        </div>
+        <div class="caption-row">
+          <div class="caption-date">May 15 · Farmers market</div>
+          <div class="caption-text">saturday farmers market haul</div>
+          <button class="copy-btn" onclick="copyText('saturday farmers market haul')">copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOPHIA MEETING -->
+    <div id="panel-sophia" class="panel">
+      <div class="page-header">
+        <div class="page-date">Monday · Phone Call</div>
+        <h1 class="page-title">Sophia <em>Slacik</em></h1>
+      </div>
+      <div class="card-grid">
+        <div class="card blue">
+          <div class="card-label">Meeting Details</div>
+          <div class="row"><div class="row-left"><div class="row-title">Sophia Slacik</div><div class="row-sub">Family friend · former Fox News</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">Format</div><div class="row-sub">Casual phone call</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">When</div><div class="row-sub">Monday — confirm time with her</div></div></div>
+          <div class="row"><div class="row-left"><div class="row-title">Goal</div><div class="row-sub">Pick her brain, get advice, keep the relationship warm</div></div></div>
+        </div>
+        <div class="card warm">
+          <div class="card-label">Writing Sample</div>
+          <div style="font-size:13px;color:var(--gray-900);margin-bottom:6px;font-weight:400">Recent political essay — got an A</div>
+          <div style="font-size:12px;color:var(--gray-600);font-family:'Cormorant Garamond',serif;font-style:italic;margin-bottom:10px">Could be useful to share with Sophia or Fox contacts as a writing sample.</div>
+          <a href="https://docs.google.com/document/d/1qWaWFkzAxs0Pa-L60gVYFOY9nR6eTVG2/edit?pli=1" target="_blank" style="font-family:'Jost',sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border:.5px solid var(--blue-200);background:var(--blue-50);color:var(--blue-600);text-decoration:none;display:inline-block">Open writing sample ↗</a>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-label">Running Questions & Topics</div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">What should I do if I don't get the show I want — what's the move?</span><span class="check-tag">strategy</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Any advice for the Barbara Cattaneo call on May 13?</span><span class="check-tag">interview</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Does she have any Daily Wire connections? (only if Fox doesn't pan out)</span><span class="check-tag">jobs</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">I'll be in NYC May 13–16 — any chance of stopping by Fox office?</span><span class="check-tag">nyc</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Mention I have a strong recent political writing sample — offer to share</span><span class="check-tag">writing</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Ask about her path at Fox — what she wishes she'd known starting out</span><span class="check-tag">advice</span></div>
+        <div class="check-item" onclick="toggle(this)"><input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">Any other contacts or shows she thinks I should be reaching out to?</span><span class="check-tag">network</span></div>
+        <div id="sophiaQRows"></div>
+        <div class="add-row">
+          <input type="text" id="newSophiaQ" placeholder="Add a question or topic...">
+          <button onclick="addSophiaQ()">+ add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOCAB -->
+    <div id="panel-vocab" class="panel">
+      <div class="page-header">
+        <div class="page-date">Learning</div>
+        <h1 class="page-title">Words & <em>Phrases</em></h1>
+      </div>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-label">Vocabulary</div>
+          <div class="vocab-item"><div class="vocab-pos">noun</div><div class="vocab-word">Prerogative</div><div class="vocab-def">A right or privilege exclusive to a particular person or class.</div><div class="vocab-ex">"It's her prerogative to change her mind."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">verb</div><div class="vocab-word">Extirpated</div><div class="vocab-def">To root out and destroy completely; eradicate utterly.</div><div class="vocab-ex">"The invasive species was extirpated from the region."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">verb · always negative</div><div class="vocab-word">Fomented</div><div class="vocab-def">To instigate or stir up trouble or discord.</div><div class="vocab-ex">"The speech fomented unrest among the crowd."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective · finance/law</div><div class="vocab-word">Fungible</div><div class="vocab-def">Mutually interchangeable; identical in value.</div><div class="vocab-ex">"Cash is fungible — a dollar is a dollar."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Vociferous</div><div class="vocab-def">Vehemently outspoken; loudly and forcefully expressive.</div><div class="vocab-ex">"She was a vociferous critic of the policy."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Heterodox</div><div class="vocab-def">Not conforming to orthodox standards; unorthodox. Opposite of orthodox.</div><div class="vocab-ex">"His heterodox views put him at odds with the mainstream."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Insolent</div><div class="vocab-def">Showing rude and arrogant disrespect.</div><div class="vocab-ex">"The insolent intern rolled his eyes at every note."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">noun</div><div class="vocab-word">Derision</div><div class="vocab-def">Contemptuous ridicule or mockery. Stronger than just laughing at something.</div><div class="vocab-ex">"The proposal was met with derision."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Variegated</div><div class="vocab-def">Exhibiting different colors; also meaning varied or diverse.</div><div class="vocab-ex">"The variegated leaves made it a striking centerpiece."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adverb</div><div class="vocab-word">Furtively</div><div class="vocab-def">Secretively, as if doing something forbidden. Sneaky energy.</div><div class="vocab-ex">"She furtively checked her phone during the meeting."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">noun</div><div class="vocab-word">Pareidolia</div><div class="vocab-def">Perceiving meaningful patterns in random stimuli — like seeing faces in clouds.</div><div class="vocab-ex">"Seeing animals in clouds is classic pareidolia."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Capacious</div><div class="vocab-def">Having lots of space inside; roomy. Used literally and figuratively.</div><div class="vocab-ex">"She pulled everything from her capacious tote bag."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective</div><div class="vocab-word">Ignominious</div><div class="vocab-def">Deserving public disgrace or shame; deeply humiliating.</div><div class="vocab-ex">"An ignominious defeat."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">noun</div><div class="vocab-word">Predation</div><div class="vocab-def">The act of preying on others; exploitative behavior.</div><div class="vocab-ex">"The doc exposed the predation of vulnerable consumers."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">noun</div><div class="vocab-word">Beneficence</div><div class="vocab-def">The quality of being kind and doing good; generosity of spirit.</div><div class="vocab-ex">"The donor's beneficence funded the entire wing."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">adjective / noun</div><div class="vocab-word">Incidental</div><div class="vocab-def">Not of primary importance; occurring as a minor accompaniment.</div><div class="vocab-ex">"The background music was incidental to the scene."</div></div>
+        </div>
+        <div class="card cream">
+          <div class="card-label">Idioms & Concepts</div>
+          <div class="vocab-item"><div class="vocab-pos">idiom</div><div class="vocab-word">Don't get on your soapbox</div><div class="vocab-def">Don't launch into a long, self-righteous speech. A soapbox was a crate people stood on to address crowds.</div><div class="vocab-ex">"Don't get on your soapbox every time someone orders meat."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">idiom</div><div class="vocab-word">Eat my hat</div><div class="vocab-def">Said when you're so sure you're right you'd do something absurd if proven wrong.</div><div class="vocab-ex">"If he shows up on time, I'll eat my hat."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">noun · French</div><div class="vocab-word">Tête-à-tête</div><div class="vocab-def">A private conversation between two people. "Head to head." Pronounced "tet-ah-tet."</div><div class="vocab-ex">"She pulled him aside for a tête-à-tête."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">idiom</div><div class="vocab-word">Small potatoes</div><div class="vocab-def">Something of little importance compared to something else.</div><div class="vocab-ex">"Losing $100 is small potatoes compared to what he stood to gain."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">slang</div><div class="vocab-word">Froo-froo</div><div class="vocab-def">Overly fancy, fussy, or unnecessarily decorated. Slightly dismissive.</div><div class="vocab-ex">"Just give me a martini, not a froo-froo cocktail."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">idiom</div><div class="vocab-word">Can't see the forest for the trees</div><div class="vocab-def">So focused on details that you miss the bigger picture.</div><div class="vocab-ex">"She's been on the font for three weeks — can't see the forest for the trees."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">idiom · American</div><div class="vocab-word">Six ways to Sunday</div><div class="vocab-def">Completely, thoroughly, in every possible way.</div><div class="vocab-ex">"They analyzed that deal six ways to Sunday."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">NYC slang</div><div class="vocab-word">Bridge and Tunnel</div><div class="vocab-def">Manhattanite term for people coming into the city from outer boroughs or suburbs via bridges and tunnels.</div><div class="vocab-ex">"The club got super bridge-and-tunnel on weekends."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">acronym</div><div class="vocab-word">MLM</div><div class="vocab-def">Multi-Level Marketing. Earn by selling AND recruiting others who sell. Critics call it a pyramid scheme. Red flag on social media.</div><div class="vocab-ex">"She kept DMing me about an 'opportunity' — MLM."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">concept · German/Psychology</div><div class="vocab-word">Gestalt</div><div class="vocab-def">The overall unified impression — the whole is greater than the sum of its parts. "The gestalt of the story" = the overall feeling beyond any single scene.</div><div class="vocab-ex">"The scenes were fine, but the gestalt of the story felt hollow."</div></div>
+          <div class="vocab-item"><div class="vocab-pos">concept</div><div class="vocab-word">Anthropogenic Climate Change</div><div class="vocab-def">Climate change caused by human activity — emissions, deforestation, industry — as distinct from natural climate variation.</div></div>
+          <div class="vocab-item"><div class="vocab-pos">philosophical principle</div><div class="vocab-word">Occam's Razor</div><div class="vocab-def">The simplest explanation with fewest assumptions should be preferred. Named after 14th-century friar William of Ockham.</div><div class="vocab-ex">"Don't assume conspiracy when incompetence explains it just as well."</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div id="panel-watchlist" class="panel">
+      <div class="page-header">
+        <div class="page-date">Learning</div>
+        <h1 class="page-title">Watch <em>List</em></h1>
+      </div>
+      <div class="card">
+        <div class="card-label">To Watch</div>
+        <div id="watchRows">
+          <div class="row">
+            <div class="row-left">
+              <div class="row-title">The Stepford Wives</div>
+              <div class="row-sub">1975 · Film · Paramount+, rental · Watch the ORIGINAL, not the 2004 remake. Classic feminist horror/satire.</div>
+            </div>
+            <span class="pill p-cream">to watch</span>
+          </div>
+        </div>
+        <div class="add-row">
+          <input type="text" id="newWatch" placeholder="Add a film or show...">
+          <input type="text" id="newWhere" placeholder="Where to watch...">
+          <button onclick="addWatch()">+ add</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px" id="watchedCard">
+        <div class="card-label">Watched</div>
+        <div id="watchedRows"><p style="font-size:12px;color:var(--gray-400);font-family:'Cormorant Garamond',serif;font-style:italic">Nothing yet — get watching!</p></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast">Copied!</div>
+
+<script>
+// Navigation
+function show(panel) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Checkbox toggle
+function toggle(item) {
+  const cb = item.querySelector('input[type=checkbox]');
+  const label = item.querySelector('.check-label');
+  cb.checked = !cb.checked;
+  label.classList.toggle('done', cb.checked);
+}
+
+// Copy caption
+function copyText(text) {
+  navigator.clipboard.writeText(text).catch(() => {});
+  const t = document.getElementById('toast');
+  t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(20px)'; }, 2000);
+}
+
+// Add job
+const jobPills = { apply:'p-mute', received:'p-sage', waiting:'p-cream', interview:'p-blue', rejected:'p-rose' };
+function addJob() {
+  const title = document.getElementById('newJobTitle').value.trim();
+  if (!title) return;
+  const status = document.getElementById('newJobStatus').value;
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML = `<div class="row-left"><div class="row-title">${title}</div><div class="row-sub">added today</div></div><span class="pill ${jobPills[status]}">${status}</span>`;
+  document.getElementById('newJobRows').appendChild(div);
+  document.getElementById('newJobTitle').value = '';
+}
+
+// Add video
+const vidPills = { idea:'p-mute', 'film it':'p-amber', edit:'p-cream', filmed:'p-sage', posted:'p-blue' };
+function addVideo() {
+  const title = document.getElementById('newVideo').value.trim();
+  if (!title) return;
+  const status = document.getElementById('newVideoStatus').value;
+  const table = document.querySelector('#panel-content .data-table tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>—</td><td>${title}</td><td>—</td><td>—</td><td><span class="pill ${vidPills[status]}">${status}</span></td>`;
+  table.appendChild(tr);
+  document.getElementById('newVideo').value = '';
+}
+
+// Add Sophia question
+function addSophiaQ() {
+  const q = document.getElementById('newSophiaQ').value.trim();
+  if (!q) return;
+  const div = document.createElement('div');
+  div.className = 'check-item';
+  div.setAttribute('onclick', 'toggle(this)');
+  div.innerHTML = '<input type="checkbox"><span class="dot dot-amber"></span><span class="check-label">' + q + '</span>';
+  document.getElementById('sophiaQRows').appendChild(div);
+  document.getElementById('newSophiaQ').value = '';
+}
+
+// Add watchlist
+function addWatch() {
+  const title = document.getElementById('newWatch').value.trim();
+  if (!title) return;
+  const where = document.getElementById('newWhere').value.trim();
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML = `<div class="row-left"><div class="row-title">${title}</div>${where ? `<div class="row-sub">${where}</div>` : ''}</div><span class="pill p-cream">to watch</span>`;
+  document.getElementById('watchRows').appendChild(div);
+  document.getElementById('newWatch').value = '';
+  document.getElementById('newWhere').value = '';
+}
+</script>
+</body>
+</html>
